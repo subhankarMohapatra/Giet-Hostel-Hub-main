@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard — Demo Analytics</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;line-height:1.4;padding:24px}
+    .card{background:#fff;border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    pre{white-space:pre-wrap;word-break:break-word}
+    .controls{display:flex;gap:8px;margin-bottom:12px}
+    .btn{background:#0f172a;color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;color:#0f172a;border:1px solid #ddd}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .muted{color:#6b7280}
+  </style>
+</head>
+<body>
+  <h1>Admin Dashboard — Demo Analytics</h1>
+  <div id="notice" class="card muted">Loading...</div>
+  <div id="content" style="display:none">
+    <div class="controls">
+      <button id="exportBtn" class="btn">Export JSON</button>
+      <button id="clearBtn" class="btn ghost">Clear Analytics</button>
+      <button id="refreshBtn" class="btn ghost">Refresh</button>
+    </div>
+
+    <div class="card">
+      <h3>Summary</h3>
+      <div id="summary"></div>
+    </div>
+
+    <div class="card">
+      <h3>Page views</h3>
+      <div id="pages"></div>
+    </div>
+
+    <div class="card">
+      <h3>Counters</h3>
+      <div id="counters"></div>
+    </div>
+
+    <div class="card">
+      <h3>Recent events (last 50)</h3>
+      <div id="events"></div>
+    </div>
+  </div>
+
+  <script>
+    const AN_KEY = 'demo_analytics';
+    function readA(){ try{ return JSON.parse(localStorage.getItem(AN_KEY)||'{}') }catch(e){return{}} }
+    function writeA(a){ localStorage.setItem(AN_KEY, JSON.stringify(a||{})) }
+
+    function formatDate(ts){ try{ return new Date(ts).toLocaleString() }catch(e){return ts} }
+
+    function render(){
+      const user = JSON.parse(localStorage.getItem('demo_current_user')||'null');
+      const notice = document.getElementById('notice');
+      const content = document.getElementById('content');
+      if (!user || !user.roll || user.roll.toLowerCase() !== 'admin'){
+        notice.textContent = 'Access denied — admin only. Log in with a demo user whose roll is "admin".';
+        content.style.display = 'none';
+        return;
+      }
+      notice.style.display = 'none';
+      content.style.display = '';
+
+      const a = readA();
+      document.getElementById('summary').innerHTML = `
+        <div><strong>Total events:</strong> ${a.totalEvents||0}</div>
+        <div><strong>Last page:</strong> ${a.lastPage||'-'}</div>
+      `;
+
+      const pages = a.pages || {};
+      const pagesEl = document.getElementById('pages');
+      pagesEl.innerHTML = Object.keys(pages).length ? ('<table><thead><tr><th>Page</th><th>Views</th></tr></thead><tbody>'+Object.entries(pages).map(([p,c])=>`<tr><td>${p}</td><td>${c}</td></tr>`).join('')+'</tbody></table>') : '<div class="muted">No page views recorded yet.</div>';
+
+      const counters = a.counters || {};
+      const countersEl = document.getElementById('counters');
+      countersEl.innerHTML = Object.keys(counters).length ? ('<table><thead><tr><th>Counter</th><th>Value</th></tr></thead><tbody>'+Object.entries(counters).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</tbody></table>') : '<div class="muted">No counters yet.</div>';
+
+      const events = a.events || [];
+      const evEl = document.getElementById('events');
+      if (!events.length) evEl.innerHTML = '<div class="muted">No events logged yet.</div>';
+      else{
+        const list = events.slice(0,50).map(ev=>{
+          return `<div style="margin-bottom:8px"><div><strong>${ev.name}</strong> <span class="muted">${formatDate(ev.ts)}</span></div><pre>${JSON.stringify(ev.data||{},null,2)}</pre></div>`
+        }).join('');
+        evEl.innerHTML = list;
+      }
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const a = readA();
+      const data = JSON.stringify(a, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const aLink = document.createElement('a');
+      aLink.href = url;
+      aLink.download = 'demo_analytics.json';
+      document.body.appendChild(aLink);
+      aLink.click();
+      aLink.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', ()=>{
+      if (!confirm('Clear all demo analytics data? This cannot be undone.')) return;
+      localStorage.removeItem(AN_KEY);
+      render();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', render);
+
+    render();
+  </script>
+</body>
+</html>

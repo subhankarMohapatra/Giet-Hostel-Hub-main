@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - GIET Hostel</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: 'Poppins', sans-serif; }
+    body { min-height:100vh; display:flex; }
+    .left { flex:1; background: linear-gradient(135deg,#667eea,#764ba2); color:#fff; display:flex; align-items:center; justify-content:center; flex-direction:column; padding:2rem; text-align:center }
+    .left h1 { font-size:2.2rem; margin-bottom:1rem }
+    .left p { max-width:420px; opacity:0.95 }
+    .right { flex:1; display:flex; align-items:center; justify-content:center; background:#f9f9f9; padding:2rem }
+    .card { background:#fff; padding:2.5rem; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,0.08); width:100%; max-width:420px }
+    .card h2 { text-align:center; margin-bottom:1rem; color:#333 }
+    .field { margin-bottom:1rem }
+    .field label { display:block; margin-bottom:0.35rem; color:#555 }
+    .field input { width:100%; padding:0.85rem; border:1px solid #e6e6e6; border-radius:10px; font-size:0.95rem }
+    .btn { width:100%; padding:0.95rem; border-radius:10px; border:none; background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; font-weight:600; cursor:pointer }
+    .btn[disabled] { opacity:0.6; cursor:not-allowed }
+    .muted { text-align:center; margin-top:0.9rem; color:#666; font-size:0.9rem }
+    .muted a { color:#667eea; text-decoration:none }
+
+    /* Inline messages */
+    .message { margin-top:0.5rem; padding:0.55rem 0.75rem; border-radius:8px; font-size:0.95rem }
+    .message.success { background:#ecfdf5; color:#065f46; border:1px solid #bbf7d0 }
+    .message.error { background:#fff1f2; color:#7f1d1d; border:1px solid #fecaca }
+    .field .error-text { color:#b91c1c; font-size:0.85rem; margin-top:0.35rem; display:none }
+    .field.invalid .error-text { display:block }
+
+    /* Password strength */
+    .strength { display:flex; align-items:center; gap:0.75rem; margin-top:0.5rem }
+    .strength-bar { height:8px; background:#e6e6e6; border-radius:8px; flex:1; overflow:hidden }
+    .strength-fill { height:100%; width:0%; background:#f97316; transition:width 200ms ease, background 200ms ease }
+    .strength-text { font-size:0.85rem; color:#555; min-width:80px; text-align:right }
+
+    @media (max-width:900px){ body { flex-direction:column } .left,.right{ width:100%; flex:none; min-height:50vh } .card{ padding:2rem } }
+  </style>
+</head>
+<body>
+  <div class="left">
+    <h1>Join GIET Hostel</h1>
+    <p>Create your account to book rooms, view menus, and manage your hostel activities.</p>
+  </div>
+  <div class="right">
+    <div class="card">
+      <h2>Create Account</h2>
+      <form id="signupForm" novalidate>
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input id="name" name="name" type="text" placeholder="Your full name" required aria-required="true" />
+          <div class="error-text" data-for="name">Please enter your full name.</div>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required aria-required="true" />
+          <div class="error-text" data-for="email">Please enter a valid email address.</div>
+        </div>
+        <div class="field">
+          <label for="rollno">Roll Number</label>
+          <input id="rollno" name="rollno" type="text" placeholder="Your roll number" required aria-required="true" />
+          <div class="error-text" data-for="rollno">Roll number should be 3–12 letters or numbers.</div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Choose a password" minlength="6" required aria-describedby="pwdHelp" aria-required="true" />
+          <div id="pwdHelp" class="error-text" data-for="password">Password must be at least 6 characters.</div>
+          <div class="strength" aria-hidden="true">
+            <div class="strength-bar" aria-hidden="true"><div class="strength-fill"></div></div>
+            <div class="strength-text">&nbsp;</div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm Password</label>
+          <input id="confirm" name="confirm" type="password" placeholder="Repeat password" minlength="6" required aria-required="true" />
+          <div class="error-text" data-for="confirm">Passwords do not match.</div>
+        </div>
+        <button type="submit" class="btn">Sign Up</button>
+        <div id="formMessage" class="message" role="status" aria-live="polite" style="display:none"></div>
+        <p class="muted">Already have an account? <a href="login.html">Login</a></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const form = document.getElementById('signupForm');
+      const email = document.getElementById('email');
+      const nameEl = document.getElementById('name');
+      const roll = document.getElementById('rollno');
+      const pwd = document.getElementById('password');
+      const confirm = document.getElementById('confirm');
+      const messageBox = document.getElementById('formMessage');
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const strengthFill = document.querySelector('.strength-fill');
+      const strengthText = document.querySelector('.strength-text');
+
+      // Helpers
+      function showFieldError(el, show) {
+        const field = el.parentElement;
+        if (show) { field.classList.add('invalid'); el.setAttribute('aria-invalid','true'); } else { field.classList.remove('invalid'); el.setAttribute('aria-invalid','false'); }
+      }
+
+      function showMessage(type, text) {
+        messageBox.className = 'message ' + (type === 'ok' ? 'success' : 'error');
+        messageBox.textContent = text;
+        messageBox.style.display = 'block';
+      }
+
+      function clearMessage() {
+        messageBox.style.display = 'none';
+        messageBox.textContent = '';
+      }
+
+      function validateEmail(v){
+        // simple email regex (sufficient for demo)
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      }
+
+      function validateRoll(v){
+        // 3-12 alnum
+        return /^[A-Za-z0-9]{3,12}$/.test(v);
+      }
+
+      function passwordStrength(value){
+        let score = 0;
+        if (!value) return score;
+        if (value.length >= 6) score += 1;
+        if (/[A-Z]/.test(value)) score += 1;
+        if (/[0-9]/.test(value)) score += 1;
+        if (/[^A-Za-z0-9]/.test(value)) score += 1;
+        return score; // 0..4
+      }
+
+      function updateStrength(value){
+        const s = passwordStrength(value);
+        const pct = (s / 4) * 100;
+        strengthFill.style.width = pct + '%';
+        let txt = '';
+        let color = '#f97316';
+        if (s <= 1) { txt = 'Weak'; color = '#ef4444'; }
+        else if (s === 2) { txt = 'Fair'; color = '#f97316'; }
+        else if (s === 3) { txt = 'Good'; color = '#60a5fa'; }
+        else { txt = 'Strong'; color = '#10b981'; }
+        strengthFill.style.background = color;
+        strengthText.textContent = txt;
+      }
+
+      // Live validation
+      email.addEventListener('input', ()=>{
+        const ok = validateEmail(email.value.trim());
+        showFieldError(email, !ok);
+      });
+      nameEl.addEventListener('input', ()=>{
+        showFieldError(nameEl, nameEl.value.trim() === '');
+      });
+      roll.addEventListener('input', ()=>{
+        showFieldError(roll, !validateRoll(roll.value.trim()));
+      });
+      pwd.addEventListener('input', ()=>{
+        updateStrength(pwd.value);
+        showFieldError(pwd, pwd.value.length < 6);
+      });
+      confirm.addEventListener('input', ()=>{
+        showFieldError(confirm, confirm.value !== pwd.value);
+      });
+
+      form.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        clearMessage();
+
+        // Basic validation
+        const errors = [];
+        if (nameEl.value.trim() === '') errors.push({el: nameEl, msg:'Name required'});
+        if (!validateEmail(email.value.trim())) errors.push({el: email, msg:'Invalid email'});
+        if (!validateRoll(roll.value.trim())) errors.push({el: roll, msg:'Invalid roll number'});
+        if (pwd.value.length < 6) errors.push({el: pwd, msg:'Password too short'});
+        if (pwd.value !== confirm.value) errors.push({el: confirm, msg:'Passwords do not match'});
+
+        // show field errors
+        [nameEl,email,roll,pwd,confirm].forEach(i=>showFieldError(i,false));
+        errors.forEach(x=>showFieldError(x.el, true));
+
+        if (errors.length) {
+          showMessage('err', errors[0].msg);
+          return;
+        }
+
+        // Disable submit while "processing"
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating...';
+
+        // Simulate async validation (e.g., unique email) — demo only
+        setTimeout(()=>{
+          // success path (store demo user in localStorage)
+          const users = JSON.parse(localStorage.getItem('demo_users') || '[]');
+          users.push({
+            name: nameEl.value.trim(),
+            email: email.value.trim(),
+            roll: roll.value.trim(),
+            password: pwd.value // NOTE: demo-only storage in localStorage
+          });
+          localStorage.setItem('demo_users', JSON.stringify(users));
+
+          showMessage('ok','Account created successfully! Redirecting to login...');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign Up';
+          form.reset();
+          updateStrength('');
+          setTimeout(()=> window.location.href = 'login.html', 1200);
+        }, 800);
+      });
+
+    })();
+  </script>
+</body>
+</html>
